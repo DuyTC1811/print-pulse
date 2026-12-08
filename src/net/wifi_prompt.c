@@ -147,29 +147,22 @@ static esp_err_t ui_input_open(void) {
   }
 #endif
 
-  bool any = false;
+  /* Tính chuỗi trước khi log: không đặt #if bên trong đối số của macro
+   * ESP_LOGI (hành vi không xác định theo C11 6.10.3p11). */
+  const char *uart_name = "";
+  const char *usj_name = "";
 #if UI_HAS_UART
-  any = any || s_uart_open;
+  if (s_uart_open) uart_name = " UART";
 #endif
 #if UI_HAS_USJ
-  any = any || s_usj_open;
+  if (s_usj_open) usj_name = " USB-Serial-JTAG";
 #endif
-  if (!any) {
-    ESP_LOGE(TAG, "Không mở được cổng nhập liệu nào");
+  if (uart_name[0] == '\0' && usj_name[0] == '\0') {
+    ESP_LOGE(TAG, "Không mở được cổng nhập liệu nào: %s",
+             esp_err_to_name(last_err));
     return last_err;
   }
-  ESP_LOGI(TAG, "Nhận phím từ:%s%s",
-#if UI_HAS_UART
-           s_uart_open ? " UART" : "",
-#else
-           "",
-#endif
-#if UI_HAS_USJ
-           s_usj_open ? " USB-Serial-JTAG" : ""
-#else
-           ""
-#endif
-  );
+  ESP_LOGI(TAG, "Nhận phím từ:%s%s", uart_name, usj_name);
   return ESP_OK;
 }
 
@@ -257,15 +250,26 @@ static const char *signal_bars(int8_t rssi) {
   return "░░░░";
 }
 
+/* In chuỗi UTF-8 rồi đệm khoảng trắng cho đủ `width` ký tự (đếm theo ký tự,
+ * không theo byte, để tên có dấu như "Bống" không làm lệch cột). */
+static void print_padded(const char *str, int width) {
+  int chars = 0;
+  for (const unsigned char *p = (const unsigned char *)str; *p; ++p) {
+    if ((*p & 0xC0) != 0x80) ++chars; /* bỏ qua byte nối của UTF-8 */
+  }
+  fputs(str, stdout);
+  for (; chars < width; ++chars) putchar(' ');
+}
+
 static void print_list(const net_wifi_ap_t *aps, uint16_t count) {
   printf("\n===================== Wi-Fi bắt được: %u mạng =====================\n",
          count);
-  printf(" %-3s %-32s %-5s %-6s %-4s %s\n", "#", "SSID", "Sóng", "RSSI", "Kênh",
-         "Bảo mật");
+  printf(" #   SSID                             Sóng  RSSI  Kênh Bảo mật\n");
   for (uint16_t i = 0; i < count; ++i) {
     const net_wifi_ap_t *a = &aps[i];
-    printf(" %-3u %-32s %s %4d   %-4u %s%s\n", i + 1, a->ssid,
-           signal_bars(a->rssi), a->rssi, a->channel,
+    printf(" %-3u ", i + 1);
+    print_padded(a->ssid, 32);
+    printf(" %s  %4d  %-4u %s%s\n", signal_bars(a->rssi), a->rssi, a->channel,
            net_wifi_authmode_str(a->authmode),
            !a->supported      ? "  (không hỗ trợ)"
            : a->need_password ? "  [cần mật khẩu]"
