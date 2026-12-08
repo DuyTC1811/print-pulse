@@ -1,0 +1,46 @@
+# Component chính của print-pulse (PlatformIO + ESP-IDF dùng thư mục src/ làm component).
+# Liệt kê nguồn tường minh thay vì GLOB: thêm file .c/.cpp mới thì thêm vào đây.
+
+set(PULL_SRCS
+        "pull/printer.cpp"
+        "pull/snmp.cpp"
+)
+
+set(PUSH_SRCS
+        "push/ingest.cpp"
+)
+
+set(NET_SRCS
+        "net/wifi.c"
+        "net/wifi_prompt.c"
+)
+
+idf_component_register(
+        SRCS
+        "main.c"
+        ${PULL_SRCS}
+        ${PUSH_SRCS}
+        ${NET_SRCS}
+        INCLUDE_DIRS
+        "."
+        "pull"
+        "push"
+        "net"
+        "${CMAKE_SOURCE_DIR}/include"
+        PRIV_REQUIRES
+        nvs_flash        # lưu cấu hình / bắt buộc cho Wi-Fi
+        esp_wifi         # net/wifi
+        esp_driver_uart  # net/wifi_prompt: đọc bàn phím qua cổng UART
+        esp_driver_usb_serial_jtag # net/wifi_prompt: đọc bàn phím qua cổng USB
+        esp_timer        # net/wifi: backoff khi thử lại
+        esp_netif
+        esp_event
+        lwip             # socket UDP cho SNMP (pull/snmp)
+        esp_http_client  # gửi dữ liệu lên server (push/ingest)
+        esp-tls
+)
+
+target_compile_options(${COMPONENT_LIB} PRIVATE
+        -Wall
+        -Wextra
+)
