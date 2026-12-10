@@ -10,6 +10,10 @@ set(PUSH_SRCS
         "push/ingest.c"
 )
 
+set(UTIL_SRCS
+        "util/json.c"
+)
+
 set(NET_SRCS
         "net/wifi.c"
         "net/wifi_prompt.c"
@@ -21,11 +25,13 @@ idf_component_register(
         ${PULL_SRCS}
         ${PUSH_SRCS}
         ${NET_SRCS}
+        ${UTIL_SRCS}
         INCLUDE_DIRS
         "."
         "pull"
         "push"
         "net"
+        "util"
         "${CMAKE_SOURCE_DIR}/include"
         PRIV_REQUIRES
         nvs_flash        # lưu cấu hình / bắt buộc cho Wi-Fi

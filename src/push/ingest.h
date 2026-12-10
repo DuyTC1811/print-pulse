@@ -41,13 +41,15 @@
 
 #include "esp_err.h"
 
-/* ---- Cấu hình (override bằng -D trong build flags) ------------------------
- */
+/* ---- Cấu hình (override bằng -D trong build flags) ----------------*/
 
-/* Endpoint tạm để test: httpbin echo lại body đã gửi trong trường "data".
- * Dự phòng: "https://postman-echo.com/post". */
 #ifndef PUSH_INGEST_URL
-#define PUSH_INGEST_URL "https://httpbin.org/post"
+#define PUSH_INGEST_URL "https://demo-api.duytran-81811.workers.dev/"
+#endif
+
+/* Content-Type của body gửi đi. Endpoint hiện tại cần JSON. */
+#ifndef PUSH_INGEST_CONTENT_TYPE
+#define PUSH_INGEST_CONTENT_TYPE "application/json"
 #endif
 
 /* Timeout cho mỗi thao tác mạng (kết nối TLS, ghi, đọc). */
@@ -68,22 +70,22 @@ _Static_assert(PUSH_INGEST_RESP_LOG_MAX >= 16 && PUSH_INGEST_RESP_LOG_MAX <= 102
  */
 
 typedef struct {
-  char *buf;     /* do người gọi cấp, luôn kết thúc NUL */
-  size_t cap;    /* kích thước buf (tính cả NUL) */
-  size_t len;    /* số byte đã ghi (không tính NUL) */
-  bool overflow; /* true nếu có dòng bị bỏ vì hết chỗ / key-value không hợp lệ */
+    char* buf; /* do người gọi cấp, luôn kết thúc NUL */
+    size_t cap; /* kích thước buf (tính cả NUL) */
+    size_t len; /* số byte đã ghi (không tính NUL) */
+    bool overflow; /* true nếu có dòng bị bỏ vì hết chỗ / key-value không hợp lệ */
 } push_text_t;
 
 /* Gắn buffer. cap phải >= 1. */
-void push_text_init(push_text_t *t, char *buf, size_t cap);
+void push_text_init(push_text_t* t, char* buf, size_t cap);
 
 /*
  * Thêm một dòng. key: [A-Za-z0-9_.-], 1..32 ký tự. value không được chứa
  * '\n' hoặc '\r'. Không đủ chỗ hoặc không hợp lệ: không ghi gì (buffer giữ
  * nguyên các dòng trước), log lỗi, đặt overflow = true, trả false.
  */
-bool push_text_add_str(push_text_t *t, const char *key, const char *value);
-bool push_text_add_int(push_text_t *t, const char *key, int64_t value);
+bool push_text_add_str(push_text_t* t, const char* key, const char* value);
+bool push_text_add_int(push_text_t* t, const char* key, int64_t value);
 
 /* ---- Vòng đời -------------------------------------------------------------
  */
@@ -99,10 +101,9 @@ void push_ingest_deinit(void);
  */
 
 /*
- * POST body (text/plain; charset=utf-8) tới PUSH_INGEST_URL, chặn tới khi
- * xong. Cần Wi-Fi đã có IP. Chứng chỉ server được xác minh bằng CA bundle
- * của ESP-IDF.
- *   body      : không được NULL; len = 0 được phép.
+ * POST body (Content-Type = PUSH_INGEST_CONTENT_TYPE) tới PUSH_INGEST_URL, chặn
+ * tới khi xong. Cần Wi-Fi đã có IP. Chứng chỉ server được xác minh bằng CA
+ * bundle của ESP-IDF. body      : không được NULL; len = 0 được phép.
  *   out_status: có thể NULL; nhận HTTP status (0 nếu không tới được server).
  * Trả về:
  *   ESP_OK               server trả 2xx
@@ -112,10 +113,10 @@ void push_ingest_deinit(void);
  *   ESP_ERR_INVALID_RESPONSE  server trả status không phải 2xx
  *   mã esp_err_t khác    lỗi kết nối / TLS / timeout (đã được log)
  */
-esp_err_t push_ingest_send(const char *body, size_t len, int *out_status);
+esp_err_t push_ingest_send(const char* body, size_t len, int* out_status);
 
 /* Tiện ích: gửi nội dung của builder. t->overflow -> ESP_ERR_INVALID_SIZE,
  * không gửi dữ liệu thiếu. */
-esp_err_t push_ingest_send_text(const push_text_t *t, int *out_status);
+esp_err_t push_ingest_send_text(const push_text_t* t, int* out_status);
 
 #endif /* PRINT_PULSE_INGEST_H */

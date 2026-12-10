@@ -1,4 +1,5 @@
 #include <inttypes.h>
+#include <stdio.h>
 
 #include "esp_log.h"
 #include "esp_system.h"
@@ -10,13 +11,14 @@
 #include "net/wifi.h"
 #include "net/wifi_prompt.h"
 #include "push/ingest.h"
+#include "util/json.h"
 
 // Chu kỳ gửi dữ liệu lên server.
 #ifndef PUSH_PERIOD_MS
 #define PUSH_PERIOD_MS 5000
 #endif
 
-static const char *TAG = "[APP-MAIN]: >>> ";
+static const char* TAG = "[APP-MAIN]: >>> ";
 
 void app_main(void) {
     esp_err_t err = nvs_flash_init();
@@ -36,8 +38,7 @@ void app_main(void) {
     // Timeout 30 s cho mỗi lần thử kết nối.
     err = net_wifi_prompt_connect(30000);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Chưa có mạng (%s), state=%s", esp_err_to_name(err),
-                 net_wifi_state_str(net_wifi_get_state()));
+        ESP_LOGE(TAG, "Chưa có mạng (%s), state=%s", esp_err_to_name(err), net_wifi_state_str(net_wifi_get_state()));
         return;
     }
     ESP_LOGI(TAG, "Wi-Fi sẵn sàng");
@@ -53,19 +54,29 @@ void app_main(void) {
     TickType_t last_wake = xTaskGetTickCount();
     uint32_t seq = 0;
     for (;;) {
-        char body[256];
-        push_text_t txt;
-        push_text_init(&txt, body, sizeof(body));
-        push_text_add_str(&txt, "dev", "print-pulse");
-        push_text_add_int(&txt, "seq", seq++);
-        push_text_add_int(&txt, "uptime_ms", esp_timer_get_time() / 1000);
-        push_text_add_int(&txt, "heap_free", esp_get_free_heap_size());
-
-        int status = 0;
-        err = push_ingest_send_text(&txt, &status);
-        if (err != ESP_OK) {
-            ESP_LOGE(TAG, "Push #%" PRIu32 " thất bại: %s (HTTP %d)", seq - 1,
-                     esp_err_to_name(err), status);
+        char input[128];
+        const int n = snprintf(input, sizeof(input),
+                               "dev=print-pulse seq=%" PRIu32 " uptime_ms=%" PRId64 " heap_free=%" PRIu32, seq++,
+                               esp_timer_get_time() / 1000, (uint32_t) esp_get_free_heap_size());
+        if (n < 0 || (size_t) n >= sizeof(input)) {
+            ESP_LOGE(TAG, "Push #%" PRIu32 ": format input thất bại (n=%d, cap=%u)", seq - 1, n,
+                     (unsigned) sizeof(input));
+        } else {
+            const util_json_field_t fields[] = {
+                    UTIL_JSON_STR("input", input),
+            };
+            char body[256];
+            size_t len = 0;
+            err = util_json_build(body, sizeof(body), fields, sizeof(fields) / sizeof(fields[0]), &len);
+            if (err != ESP_OK) {
+                ESP_LOGE(TAG, "Push #%" PRIu32 ": build JSON thất bại: %s", seq - 1, esp_err_to_name(err));
+            } else {
+                int status = 0;
+                err = push_ingest_send(body, len, &status);
+                if (err != ESP_OK) {
+                    ESP_LOGE(TAG, "Push #%" PRIu32 " thất bại: %s (HTTP %d)", seq - 1, esp_err_to_name(err), status);
+                }
+            }
         }
 
         // Giữ nhịp đều PUSH_PERIOD_MS. Nếu lần gửi chậm hơn cả chu kỳ thì

@@ -49,19 +49,18 @@ _Static_assert(NET_WIFI_MAX_RETRY > 0, "NET_WIFI_MAX_RETRY phải > 0");
 _Static_assert(NET_WIFI_BACKOFF_MIN_MS > 0, "NET_WIFI_BACKOFF_MIN_MS phải > 0");
 _Static_assert(NET_WIFI_BACKOFF_MAX_MS >= NET_WIFI_BACKOFF_MIN_MS,
                "NET_WIFI_BACKOFF_MAX_MS phải >= NET_WIFI_BACKOFF_MIN_MS");
-_Static_assert(NET_WIFI_BACKOFF_MAX_MS <= 0x7FFFFFFF / 2,
-               "NET_WIFI_BACKOFF_MAX_MS quá lớn (tràn khi nhân đôi)");
+_Static_assert(NET_WIFI_BACKOFF_MAX_MS <= 0x7FFFFFFF / 2, "NET_WIFI_BACKOFF_MAX_MS quá lớn (tràn khi nhân đôi)");
 
 /* ---- Kiểu dữ liệu ---------------------------------------------------------
  */
 
 typedef enum {
-  NET_WIFI_STATE_UNINIT = 0, /* chưa gọi net_wifi_init() hoặc đã deinit */
-  NET_WIFI_STATE_IDLE,       /* đã init, chưa kết nối */
-  NET_WIFI_STATE_CONNECTING, /* đang kết nối / đang thử lại */
-  NET_WIFI_STATE_CONNECTED,  /* đã có IP */
-  NET_WIFI_STATE_FAILED,     /* hết số lần thử của lần kết nối đầu */
-  NET_WIFI_STATE_STOPPED,    /* người dùng chủ động ngắt */
+    NET_WIFI_STATE_UNINIT = 0, /* chưa gọi net_wifi_init() hoặc đã deinit */
+    NET_WIFI_STATE_IDLE, /* đã init, chưa kết nối */
+    NET_WIFI_STATE_CONNECTING, /* đang kết nối / đang thử lại */
+    NET_WIFI_STATE_CONNECTED, /* đã có IP */
+    NET_WIFI_STATE_FAILED, /* hết số lần thử của lần kết nối đầu */
+    NET_WIFI_STATE_STOPPED, /* người dùng chủ động ngắt */
 } net_wifi_state_t;
 
 /* ---- Vòng đời -------------------------------------------------------------
@@ -97,8 +96,7 @@ esp_err_t net_wifi_deinit(void);
  * Sau khi đã có IP, nếu bị rớt module sẽ tự kết nối lại (không giới hạn số
  * lần).
  */
-esp_err_t net_wifi_connect(const char *ssid, const char *password,
-                           uint32_t timeout_ms);
+esp_err_t net_wifi_connect(const char* ssid, const char* password, uint32_t timeout_ms);
 
 /* Chủ động ngắt kết nối, không tự kết nối lại. ESP_ERR_INVALID_STATE nếu chưa
  * init. */
@@ -113,16 +111,15 @@ esp_err_t net_wifi_disconnect(void);
 #ifndef NET_WIFI_SCAN_MAX
 #define NET_WIFI_SCAN_MAX 20
 #endif
-_Static_assert(NET_WIFI_SCAN_MAX > 0 && NET_WIFI_SCAN_MAX <= 64,
-               "NET_WIFI_SCAN_MAX phải trong 1..64");
+_Static_assert(NET_WIFI_SCAN_MAX > 0 && NET_WIFI_SCAN_MAX <= 64, "NET_WIFI_SCAN_MAX phải trong 1..64");
 
 typedef struct {
-  char ssid[NET_WIFI_SSID_MAX_LEN + 1]; /* luôn kết thúc NUL */
-  int8_t rssi;                          /* dBm */
-  uint8_t channel;
-  uint8_t authmode;   /* giá trị wifi_auth_mode_t */
-  bool need_password; /* false với mạng mở / OWE */
-  bool supported;     /* false với Enterprise/WAPI/DPP: chưa hỗ trợ */
+    char ssid[NET_WIFI_SSID_MAX_LEN + 1]; /* luôn kết thúc NUL */
+    int8_t rssi; /* dBm */
+    uint8_t channel;
+    uint8_t authmode; /* giá trị wifi_auth_mode_t */
+    bool need_password; /* false với mạng mở / OWE */
+    bool supported; /* false với Enterprise/WAPI/DPP: chưa hỗ trợ */
 } net_wifi_ap_t;
 
 /*
@@ -133,7 +130,7 @@ typedef struct {
  * Bộ nhớ tạm dùng khi quét được module tự giải phóng trên mọi nhánh.
  * Không quét được khi đang CONNECTING (ESP_ERR_INVALID_STATE).
  */
-esp_err_t net_wifi_scan(net_wifi_ap_t *out, uint16_t max, uint16_t *count);
+esp_err_t net_wifi_scan(net_wifi_ap_t* out, uint16_t max, uint16_t* count);
 
 /* ---- Trạng thái (an toàn khi gọi từ bất kỳ task nào) ----------------------
  */
@@ -146,11 +143,11 @@ uint8_t net_wifi_last_disconnect_reason(void);
 
 /* Chuỗi hằng tĩnh, KHÔNG free(). Giá trị không hợp lệ trả "?" /
  * "UNKNOWN_REASON". */
-const char *net_wifi_state_str(net_wifi_state_t state);
-const char *net_wifi_reason_str(uint8_t reason);
+const char* net_wifi_state_str(net_wifi_state_t state);
+const char* net_wifi_reason_str(uint8_t reason);
 /* Gợi ý nguyên nhân theo mã lý do (vd "SAI MẬT KHẨU"), "-" nếu không có. */
-const char *net_wifi_reason_hint(uint8_t reason);
+const char* net_wifi_reason_hint(uint8_t reason);
 /* Tên chuẩn bảo mật, vd "WPA2-PSK". */
-const char *net_wifi_authmode_str(uint8_t authmode);
+const char* net_wifi_authmode_str(uint8_t authmode);
 
 #endif /* PRINT_PULSE_WIFI_H */
