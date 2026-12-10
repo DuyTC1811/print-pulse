@@ -7,7 +7,7 @@ set(PULL_SRCS
 )
 
 set(PUSH_SRCS
-        "push/ingest.cpp"
+        "push/ingest.c"
 )
 
 set(NET_SRCS
@@ -38,6 +38,7 @@ idf_component_register(
         lwip             # socket UDP cho SNMP (pull/snmp)
         esp_http_client  # gửi dữ liệu lên server (push/ingest)
         esp-tls
+        mbedtls          # esp_crt_bundle: xác minh cert HTTPS (push/ingest)
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE

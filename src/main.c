@@ -1,10 +1,22 @@
+#include <inttypes.h>
+
 #include "esp_log.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "nvs_flash.h"
 
 #include "net/wifi.h"
 #include "net/wifi_prompt.h"
+#include "push/ingest.h"
 
-static const char *TAG = "main";
+// Chu kỳ gửi dữ liệu lên server.
+#ifndef PUSH_PERIOD_MS
+#define PUSH_PERIOD_MS 5000
+#endif
+
+static const char *TAG = "[APP-MAIN]: >>> ";
 
 void app_main(void) {
     esp_err_t err = nvs_flash_init();
@@ -29,4 +41,38 @@ void app_main(void) {
         return;
     }
     ESP_LOGI(TAG, "Wi-Fi sẵn sàng");
+
+    // TẠM: gửi định kỳ gói text "key=value" lên endpoint test (PUSH_INGEST_URL).
+    err = push_ingest_init();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Init push thất bại: %s", esp_err_to_name(err));
+        return;
+    }
+
+    constexpr TickType_t period = pdMS_TO_TICKS(PUSH_PERIOD_MS);
+    TickType_t last_wake = xTaskGetTickCount();
+    uint32_t seq = 0;
+    for (;;) {
+        char body[256];
+        push_text_t txt;
+        push_text_init(&txt, body, sizeof(body));
+        push_text_add_str(&txt, "dev", "print-pulse");
+        push_text_add_int(&txt, "seq", seq++);
+        push_text_add_int(&txt, "uptime_ms", esp_timer_get_time() / 1000);
+        push_text_add_int(&txt, "heap_free", esp_get_free_heap_size());
+
+        int status = 0;
+        err = push_ingest_send_text(&txt, &status);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "Push #%" PRIu32 " thất bại: %s (HTTP %d)", seq - 1,
+                     esp_err_to_name(err), status);
+        }
+
+        // Giữ nhịp đều PUSH_PERIOD_MS. Nếu lần gửi chậm hơn cả chu kỳ thì
+        // tính lại mốc thay vì gửi dồn liên tiếp để bù.
+        if (xTaskDelayUntil(&last_wake, period) == pdFALSE) {
+            ESP_LOGW(TAG, "Push #%" PRIu32 " chậm hơn chu kỳ %d ms", seq - 1, PUSH_PERIOD_MS);
+            last_wake = xTaskGetTickCount();
+        }
+    }
 }
