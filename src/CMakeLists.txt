@@ -2,8 +2,8 @@
 # Liệt kê nguồn tường minh thay vì GLOB: thêm file .c/.cpp mới thì thêm vào đây.
 
 set(PULL_SRCS
-        "pull/printer.cpp"
-        "pull/snmp.cpp"
+        "pull/printer.c"
+        "pull/snmp.c"
 )
 
 set(PUSH_SRCS

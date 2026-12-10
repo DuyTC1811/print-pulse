@@ -56,11 +56,11 @@ _Static_assert(NET_WIFI_BACKOFF_MAX_MS <= 0x7FFFFFFF / 2, "NET_WIFI_BACKOFF_MAX_
 
 typedef enum {
     NET_WIFI_STATE_UNINIT = 0, /* chưa gọi net_wifi_init() hoặc đã deinit */
-    NET_WIFI_STATE_IDLE, /* đã init, chưa kết nối */
+    NET_WIFI_STATE_IDLE,       /* đã init, chưa kết nối */
     NET_WIFI_STATE_CONNECTING, /* đang kết nối / đang thử lại */
-    NET_WIFI_STATE_CONNECTED, /* đã có IP */
-    NET_WIFI_STATE_FAILED, /* hết số lần thử của lần kết nối đầu */
-    NET_WIFI_STATE_STOPPED, /* người dùng chủ động ngắt */
+    NET_WIFI_STATE_CONNECTED,  /* đã có IP */
+    NET_WIFI_STATE_FAILED,     /* hết số lần thử của lần kết nối đầu */
+    NET_WIFI_STATE_STOPPED,    /* người dùng chủ động ngắt */
 } net_wifi_state_t;
 
 /* ---- Vòng đời -------------------------------------------------------------
@@ -115,11 +115,11 @@ _Static_assert(NET_WIFI_SCAN_MAX > 0 && NET_WIFI_SCAN_MAX <= 64, "NET_WIFI_SCAN_
 
 typedef struct {
     char ssid[NET_WIFI_SSID_MAX_LEN + 1]; /* luôn kết thúc NUL */
-    int8_t rssi; /* dBm */
-    uint8_t channel;
-    uint8_t authmode; /* giá trị wifi_auth_mode_t */
-    bool need_password; /* false với mạng mở / OWE */
-    bool supported; /* false với Enterprise/WAPI/DPP: chưa hỗ trợ */
+    int8_t rssi;                          /* dBm */
+    uint8_t channel;                      /* kênh 2.4 GHz: 1..14 */
+    uint8_t authmode;                     /* giá trị wifi_auth_mode_t */
+    bool need_password;                   /* false với mạng mở / OWE */
+    bool supported;                       /* false với Enterprise/WAPI/DPP: chưa hỗ trợ */
 } net_wifi_ap_t;
 
 /*
@@ -132,8 +132,7 @@ typedef struct {
  */
 esp_err_t net_wifi_scan(net_wifi_ap_t* out, uint16_t max, uint16_t* count);
 
-/* ---- Trạng thái (an toàn khi gọi từ bất kỳ task nào) ----------------------
- */
+/* ---- Trạng thái (an toàn khi gọi từ bất kỳ task nào) ------------------*/
 
 bool net_wifi_is_connected(void);
 net_wifi_state_t net_wifi_get_state(void);

@@ -11,6 +11,7 @@
 #include "net/wifi.h"
 #include "net/wifi_prompt.h"
 #include "push/ingest.h"
+#include "secrets.h"
 #include "util/json.h"
 
 // Chu kỳ gửi dữ liệu lên server.
@@ -19,6 +20,47 @@
 #endif
 
 static const char* TAG = "[APP-MAIN]: >>> ";
+
+// Wi-Fi hardcode trong include/secrets.h (PP_WIFI_SSID / PP_WIFI_PASSWORD).
+// Timeout cho mỗi lần thử kết nối.
+#define WIFI_CONNECT_TIMEOUT_MS 30000
+// Không vào được mạng: nghỉ bao lâu trước lần thử tiếp.
+#define WIFI_RETRY_WAIT_MS 10000
+
+// Kết nối Wi-Fi trong secrets.h, thử lại tới khi vào được (sau khi mất điện,
+// router thường khởi động chậm hơn board). SSID để trống: chọn mạng qua serial.
+static esp_err_t wifi_bring_up(void) {
+    if (PP_WIFI_SSID[0] == '\0') {
+        ESP_LOGW(TAG, "PP_WIFI_SSID trong include/secrets.h đang trống: chọn mạng qua serial");
+        return net_wifi_prompt_connect(WIFI_CONNECT_TIMEOUT_MS);
+    }
+
+    for (uint32_t attempt = 1;; attempt++) {
+        ESP_LOGI(TAG, "Kết nối Wi-Fi \"%s\" từ secrets.h (lần %" PRIu32 ")", PP_WIFI_SSID, attempt);
+        const esp_err_t err = net_wifi_connect(nullptr, nullptr, WIFI_CONNECT_TIMEOUT_MS);
+        if (err == ESP_OK) {
+            ESP_LOGI(TAG, "Đã kết nối \"%s\" sau %" PRIu32 " lần", PP_WIFI_SSID, attempt);
+            return ESP_OK;
+        }
+        if (err == ESP_ERR_INVALID_ARG || err == ESP_ERR_INVALID_STATE) {
+            // Sai độ dài SSID/mật khẩu hoặc chưa init: thử lại cũng không khác.
+            ESP_LOGE(TAG, "Không thể kết nối (%s): kiểm tra include/secrets.h", esp_err_to_name(err));
+            return err;
+        }
+
+        // Dừng việc thử lại trong nền của net_wifi trước khi tự thử lần mới.
+        if (net_wifi_get_state() == NET_WIFI_STATE_CONNECTING) {
+            const esp_err_t de = net_wifi_disconnect();
+            if (de != ESP_OK) {
+                ESP_LOGE(TAG, "Không dừng được kết nối nền: %s", esp_err_to_name(de));
+            }
+        }
+        const uint8_t reason = net_wifi_last_disconnect_reason();
+        ESP_LOGW(TAG, "Chưa vào được \"%s\" (%s, lý do=%s — %s), thử lại sau %d s", PP_WIFI_SSID, esp_err_to_name(err),
+                 net_wifi_reason_str(reason), net_wifi_reason_hint(reason), WIFI_RETRY_WAIT_MS / 1000);
+        vTaskDelay(pdMS_TO_TICKS(WIFI_RETRY_WAIT_MS));
+    }
+}
 
 void app_main(void) {
     esp_err_t err = nvs_flash_init();
@@ -34,9 +76,8 @@ void app_main(void) {
         return;
     }
 
-    // Quét Wi-Fi, cho chọn mạng + nhập mật khẩu qua serial, rồi kết nối.
-    // Timeout 30 s cho mỗi lần thử kết nối.
-    err = net_wifi_prompt_connect(30000);
+    // Tự kết nối Wi-Fi đã lưu; chưa có thì cho chọn mạng + nhập mật khẩu qua serial.
+    err = wifi_bring_up();
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "Chưa có mạng (%s), state=%s", esp_err_to_name(err), net_wifi_state_str(net_wifi_get_state()));
         return;
@@ -67,7 +108,7 @@ void app_main(void) {
             };
             char body[256];
             size_t len = 0;
-            err = util_json_build(body, sizeof(body), fields, sizeof(fields) / sizeof(fields[0]), &len);
+            err = json_build(body, sizeof(body), fields, sizeof(fields) / sizeof(fields[0]), &len);
             if (err != ESP_OK) {
                 ESP_LOGE(TAG, "Push #%" PRIu32 ": build JSON thất bại: %s", seq - 1, esp_err_to_name(err));
             } else {

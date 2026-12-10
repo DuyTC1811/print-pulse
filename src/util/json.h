@@ -33,8 +33,8 @@
 #include "esp_err.h"
 
 typedef enum {
-    UTIL_JSON_T_STR, /* v.s: chuỗi NUL-terminated; NULL -> ghi null */
-    UTIL_JSON_T_INT, /* v.i */
+    UTIL_JSON_T_STR,  /* v.s: chuỗi NUL-terminated; NULL -> ghi null */
+    UTIL_JSON_T_INT,  /* v.i */
     UTIL_JSON_T_BOOL, /* v.b */
     UTIL_JSON_T_NULL, /* không dùng v */
 } util_json_type_t;
@@ -50,10 +50,10 @@ typedef struct {
 } util_json_field_t;
 
 /* Tiện ích khởi tạo field. */
-#define UTIL_JSON_STR(k, val) {.key = (k), .type = UTIL_JSON_T_STR, .v.s = (val)}
-#define UTIL_JSON_INT(k, val) {.key = (k), .type = UTIL_JSON_T_INT, .v.i = (int64_t) (val)}
+#define UTIL_JSON_STR(k, val)  {.key = (k), .type = UTIL_JSON_T_STR, .v.s = (val)}
+#define UTIL_JSON_INT(k, val)  {.key = (k), .type = UTIL_JSON_T_INT, .v.i = (int64_t) (val)}
 #define UTIL_JSON_BOOL(k, val) {.key = (k), .type = UTIL_JSON_T_BOOL, .v.b = (val)}
-#define UTIL_JSON_NULL(k) {.key = (k), .type = UTIL_JSON_T_NULL}
+#define UTIL_JSON_NULL(k)      {.key = (k), .type = UTIL_JSON_T_NULL}
 
 /*
  * Ghi {"key":value,...} vào buf (luôn kết thúc NUL nếu cap >= 1).
@@ -67,6 +67,6 @@ typedef struct {
  *   ESP_ERR_INVALID_SIZE buf không đủ chỗ
  * Khi lỗi buf = "" (không để lại JSON dở dang).
  */
-esp_err_t util_json_build(char* buf, size_t cap, const util_json_field_t* fields, size_t count, size_t* out_len);
+esp_err_t json_build(char* buf, size_t cap, const util_json_field_t* fields, size_t count, size_t* out_len);
 
 #endif /* PRINT_PULSE_UTIL_JSON_H */

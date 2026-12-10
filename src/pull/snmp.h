@@ -5,6 +5,4 @@
 #ifndef PRINT_PULSE_SNMP_H
 #define PRINT_PULSE_SNMP_H
 
-class snmp {};
-
 #endif // PRINT_PULSE_SNMP_H

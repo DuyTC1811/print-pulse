@@ -1,1 +1,4 @@
 .pio
+
+# Thông tin bí mật (Wi-Fi...). Mẫu: include/secrets.h.example
+include/secrets.h

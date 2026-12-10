@@ -47,15 +47,15 @@
 #define PP_WIFI_PASSWORD ""
 #endif
 
-#define WIFI_SSID_MAX 32
-#define WIFI_PASS_MAX 64
-#define WIFI_PASS_MIN 8
+#define WIFI_SSID_MAX  32
+#define WIFI_PASS_MAX  64
+#define WIFI_PASS_MIN  8
 #define WIFI_WEAK_RSSI (-80)
 
 static const char* TAG = "[net.wifi]";
 
 #define BIT_CONNECTED BIT0
-#define BIT_FAILED BIT1
+#define BIT_FAILED    BIT1
 
 // ---- Tài nguyên (giải phóng trong wifi_release_all) -------------------------
 static EventGroupHandle_t s_events = nullptr;
@@ -66,16 +66,15 @@ static esp_event_handler_instance_t s_ip_handler = NULL;
 static bool s_driver_inited = false; // esp_wifi_init() đã thành công
 
 // ---- Trạng thái (truy cập từ nhiều task: event loop, esp_timer, caller)
-// ------
 static _Atomic int s_state = NET_WIFI_STATE_UNINIT;
 static _Atomic uint8_t s_last_reason = 0;
-static _Atomic uint32_t s_retry = 0; // số lần thử lại liên tiếp hiện tại
+static _Atomic uint32_t s_retry = 0;          // số lần thử lại liên tiếp hiện tại
 static _Atomic bool s_ever_connected = false; // đã từng có IP trong phiên connect này
-static _Atomic bool s_user_stop = false; // người dùng gọi net_wifi_disconnect()
-static _Atomic bool s_started = false; // esp_wifi_start() đã chạy
+static _Atomic bool s_user_stop = false;      // người dùng gọi net_wifi_disconnect()
+static _Atomic bool s_started = false;        // esp_wifi_start() đã chạy
 
 static _Atomic int64_t s_attempt_start_us = 0; // bắt đầu lần thử hiện tại
-static _Atomic int64_t s_connected_at_us = 0; // thời điểm có IP
+static _Atomic int64_t s_connected_at_us = 0;  // thời điểm có IP
 
 // Chạy expr; lỗi thì log và nhảy tới nhãn `fail` (để dọn tài nguyên).
 #define WIFI_STEP_GOTO(expr, what)                                                                                     \
@@ -99,10 +98,10 @@ static _Atomic int64_t s_connected_at_us = 0; // thời điểm có IP
         }                                                                                                              \
     } while (0)
 
-// ---- Tiện ích ---------------------------------------------------------------
+// ---- Tiện ích ------
 
-static void set_state(net_wifi_state_t next) {
-    net_wifi_state_t prev = (net_wifi_state_t) atomic_exchange(&s_state, (int) next);
+static void set_state(const net_wifi_state_t next) {
+    const auto prev = (net_wifi_state_t) atomic_exchange(&s_state, next);
     if (prev != next) {
         ESP_LOGD(TAG, "state: %s -> %s", net_wifi_state_str(prev), net_wifi_state_str(next));
     }

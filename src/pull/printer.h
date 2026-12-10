@@ -5,6 +5,5 @@
 #ifndef PRINT_PULSE_PRINTER_H
 #define PRINT_PULSE_PRINTER_H
 
-class printer {};
 
 #endif // PRINT_PULSE_PRINTER_H

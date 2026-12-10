@@ -70,14 +70,14 @@ _Static_assert(PUSH_INGEST_RESP_LOG_MAX >= 16 && PUSH_INGEST_RESP_LOG_MAX <= 102
  */
 
 typedef struct {
-    char* buf; /* do người gọi cấp, luôn kết thúc NUL */
-    size_t cap; /* kích thước buf (tính cả NUL) */
-    size_t len; /* số byte đã ghi (không tính NUL) */
+    char* buf;     /* do người gọi cấp, luôn kết thúc NUL */
+    size_t cap;    /* kích thước buf (tính cả NUL) */
+    size_t len;    /* số byte đã ghi (không tính NUL) */
     bool overflow; /* true nếu có dòng bị bỏ vì hết chỗ / key-value không hợp lệ */
 } push_text_t;
 
 /* Gắn buffer. cap phải >= 1. */
-void push_text_init(push_text_t* t, char* buf, size_t cap);
+void push_text_init(push_text_t* text, char* buf, size_t cap);
 
 /*
  * Thêm một dòng. key: [A-Za-z0-9_.-], 1..32 ký tự. value không được chứa

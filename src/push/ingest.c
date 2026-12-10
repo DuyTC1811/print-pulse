@@ -32,21 +32,20 @@ static const char* TAG = "push.ingest";
 
 #define KEY_MAX_LEN 32
 
-// ---- Builder ---------------
-
-void push_text_init(push_text_t* t, char* buf, size_t cap) {
-    if (t == NULL) {
-        ESP_LOGE(TAG, "push_text_init: t == NULL");
+void push_text_init(push_text_t* text, char* buf, const size_t cap) {
+    if (text == NULL) {
+        ESP_LOGE(TAG, "push_text_init: text == NULL");
         return;
     }
-    t->buf = buf;
-    t->cap = cap;
-    t->len = 0;
-    t->overflow = (buf == NULL || cap == 0);
-    if (t->overflow) {
+    text->buf = buf;
+    text->cap = cap;
+    text->len = 0;
+    if (buf == NULL || cap == 0) {
+        text->overflow = true;
         ESP_LOGE(TAG, "push_text_init: buffer không hợp lệ (buf=%p, cap=%u)", (void*) buf, (unsigned) cap);
         return;
     }
+    text->overflow = false;
     buf[0] = '\0';
 }
 
@@ -56,9 +55,9 @@ static bool key_valid(const char* key) {
     }
     size_t n = 0;
     for (const char* p = key; *p != '\0'; p++, n++) {
-        char c = *p;
-        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '.' ||
-                  c == '-';
+        const char c = *p;
+        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' ||
+                        c == '.' || c == '-';
         if (!ok || n >= KEY_MAX_LEN) {
             return false;
         }
@@ -107,7 +106,7 @@ bool push_text_add_int(push_text_t* t, const char* key, int64_t value) {
 // ----------------------------------------
 
 static esp_http_client_handle_t s_client = nullptr;
-static uint32_t s_sent_ok = 0; // số lần gửi 2xx
+static uint32_t s_sent_ok = 0;  // số lần gửi 2xx
 static uint32_t s_new_conn = 0; // số lần phải mở kết nối TLS mới
 
 esp_err_t push_ingest_init(void) {

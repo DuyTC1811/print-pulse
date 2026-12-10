@@ -28,7 +28,7 @@
 #if CONFIG_ESP_CONSOLE_UART
 #include "driver/uart.h"
 #define UI_HAS_UART 1
-#define UI_UART ((uart_port_t) CONFIG_ESP_CONSOLE_UART_NUM)
+#define UI_UART     ((uart_port_t) CONFIG_ESP_CONSOLE_UART_NUM)
 #else
 #define UI_HAS_UART 0
 #endif
@@ -46,11 +46,11 @@
 static const char* TAG = "net.wifi.ui";
 
 #define UI_RX_BUF_SIZE 256 /* > UART_HW_FIFO_LEN (128) theo yêu cầu driver */
-#define UI_POLL_MS 20 /* thời gian chờ mỗi cổng khi luân phiên đọc */
-#define UI_CMD_MAX 8 /* lệnh: số thứ tự / r / q */
-#define UI_PASS_MIN 8
-#define UI_PASS_MAX 64
-#define UI_PASS_BUF (UI_PASS_MAX + 2) /* +1 để phát hiện quá dài, +1 NUL */
+#define UI_POLL_MS     20  /* thời gian chờ mỗi cổng khi luân phiên đọc */
+#define UI_CMD_MAX     8   /* lệnh: số thứ tự / r / q */
+#define UI_PASS_MIN    8
+#define UI_PASS_MAX    64
+#define UI_PASS_BUF    (UI_PASS_MAX + 2) /* +1 để phát hiện quá dài, +1 NUL */
 
 typedef enum {
     LINE_OK = 0,
@@ -207,7 +207,7 @@ static bool ui_read_char(uint8_t* c) {
  * Hỗ trợ Backspace/Delete; CR, LF hoặc CRLF đều kết thúc dòng.
  * Ký tự vượt quá cap-1 bị bỏ qua (không tràn buffer).
  */
-static line_status_t read_line(char* buf, size_t cap, bool mask, size_t* out_len) {
+static line_status_t read_line(char* buf, const size_t cap, const bool mask, size_t* out_len) {
     static bool s_prev_cr = false; /* nuốt LF ngay sau CR (CRLF) */
     size_t len = 0;
     *out_len = 0;
@@ -288,7 +288,7 @@ static void print_padded(const char* str, int width) {
     }
 }
 
-static void print_list(const net_wifi_ap_t* aps, uint16_t count) {
+static void print_list(const net_wifi_ap_t* aps, const uint16_t count) {
     printf("\n===================== Wi-Fi bắt được: %u mạng =====================\n", count);
     printf(" #   SSID                             Sóng  RSSI  Kênh Bảo mật\n");
     for (uint16_t i = 0; i < count; ++i) {
@@ -297,7 +297,7 @@ static void print_list(const net_wifi_ap_t* aps, uint16_t count) {
         print_padded(a->ssid, 32);
         printf(" %s  %4d  %-4u %s%s\n", signal_bars(a->rssi), a->rssi, a->channel, net_wifi_authmode_str(a->authmode),
                !a->supported      ? "  (không hỗ trợ)"
-               : a->need_password ? "  [cần mật pass]"
+               : a->need_password ? "  [cần pass]"
                                   : "  [mở]");
     }
     printf("====================================================================\n");

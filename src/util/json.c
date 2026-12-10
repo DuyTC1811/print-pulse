@@ -27,7 +27,7 @@ typedef struct {
     bool ok;
 } writer_t;
 
-static void put_raw(writer_t* w, const char* s, size_t n) {
+static void put_raw(writer_t* w, const char* s, const size_t n) {
     if (!w->ok) {
         return;
     }
@@ -84,8 +84,8 @@ static void put_string(writer_t* w, const char* s) {
     put_char(w, '"');
 }
 
-esp_err_t util_json_build(char* buf, const size_t cap, const util_json_field_t* fields, const size_t count,
-                          size_t* out_len) {
+esp_err_t json_build(char* buf, const size_t cap, const util_json_field_t* fields, const size_t count,
+                     size_t* out_len) {
     if (out_len != NULL) {
         *out_len = 0;
     }
