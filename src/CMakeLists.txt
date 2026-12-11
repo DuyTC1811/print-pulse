@@ -14,6 +14,10 @@ set(UTIL_SRCS
         "util/json.c"
 )
 
+set(UI_SRCS
+        "ui/status_led.c"
+)
+
 set(NET_SRCS
         "net/wifi.c"
         "net/wifi_prompt.c"
@@ -26,12 +30,14 @@ idf_component_register(
         ${PUSH_SRCS}
         ${NET_SRCS}
         ${UTIL_SRCS}
+        ${UI_SRCS}
         INCLUDE_DIRS
         "."
         "pull"
         "push"
         "net"
         "util"
+        "ui"
         "${CMAKE_SOURCE_DIR}/include"
         PRIV_REQUIRES
         nvs_flash        # lưu cấu hình / bắt buộc cho Wi-Fi
@@ -44,6 +50,7 @@ idf_component_register(
         lwip             # socket UDP cho SNMP (pull/snmp)
         esp_http_client  # gửi dữ liệu lên server (push/ingest)
         esp-tls
+        esp_driver_rmt   # ui/status_led: LED WS2812 trên board
         mbedtls          # esp_crt_bundle: xác minh cert HTTPS (push/ingest)
 )
 

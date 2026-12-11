@@ -12,6 +12,7 @@
 #include "net/wifi_prompt.h"
 #include "push/ingest.h"
 #include "secrets.h"
+#include "ui/status_led.h"
 #include "util/json.h"
 
 // Chu kỳ gửi dữ liệu lên server.
@@ -71,6 +72,13 @@ void app_main(void) {
     }
     ESP_ERROR_CHECK(err);
 
+    // LED chỉ để báo trạng thái: lỗi thì vẫn chạy tiếp, chỉ là không nháy.
+    err = status_led_init();
+    const bool led_ready = (err == ESP_OK);
+    if (!led_ready) {
+        ESP_LOGW(TAG, "Init LED trạng thái thất bại (%s), chạy tiếp không có LED", esp_err_to_name(err));
+    }
+
     if (net_wifi_init() != ESP_OK) {
         ESP_LOGE(TAG, "Init Wi-Fi thất bại, xem log net.wifi ở trên");
         return;
@@ -95,6 +103,7 @@ void app_main(void) {
     TickType_t last_wake = xTaskGetTickCount();
     uint32_t seq = 0;
     for (;;) {
+        bool sent_ok = false;
         char input[128];
         const int n = snprintf(input, sizeof(input),
                                "dev=print-pulse seq=%" PRIu32 " uptime_ms=%" PRId64 " heap_free=%" PRIu32, seq++,
@@ -116,7 +125,18 @@ void app_main(void) {
                 err = push_ingest_send(body, len, &status);
                 if (err != ESP_OK) {
                     ESP_LOGE(TAG, "Push #%" PRIu32 " thất bại: %s (HTTP %d)", seq - 1, esp_err_to_name(err), status);
+                } else {
+                    sent_ok = true;
                 }
+            }
+        }
+
+        // Nháy xanh khi gửi thành công, đỏ khi thất bại (gồm cả lỗi build dữ liệu).
+        // LED init lỗi thì bỏ qua (đã cảnh báo lúc khởi động).
+        if (led_ready) {
+            const esp_err_t le = sent_ok ? status_led_signal_ok() : status_led_signal_fail();
+            if (le != ESP_OK) {
+                ESP_LOGW(TAG, "Push #%" PRIu32 ": không nháy được LED: %s", seq - 1, esp_err_to_name(le));
             }
         }
 

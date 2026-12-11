@@ -84,8 +84,8 @@ bool push_text_add_str(push_text_t* t, const char* key, const char* value) {
         return false;
     }
 
-    size_t room = t->cap - t->len;
-    int n = snprintf(t->buf + t->len, room, "%s=%s\n", key, value);
+    const size_t room = t->cap - t->len;
+    const int n = snprintf(t->buf + t->len, room, "%s=%s\n", key, value);
     if (n < 0 || (size_t) n >= room) {
         t->buf[t->len] = '\0'; // bỏ phần ghi dở, giữ nguyên các dòng trước
         ESP_LOGE(TAG, "add '%s': hết chỗ (cần %d, còn %u / cap %u)", key, n, (unsigned) room, (unsigned) t->cap);
@@ -96,14 +96,13 @@ bool push_text_add_str(push_text_t* t, const char* key, const char* value) {
     return true;
 }
 
-bool push_text_add_int(push_text_t* t, const char* key, int64_t value) {
+bool push_text_add_int(push_text_t* t, const char* key, const int64_t value) {
     char num[24]; // đủ cho INT64_MIN
     snprintf(num, sizeof(num), "%" PRId64, value);
     return push_text_add_str(t, key, num);
 }
 
 // ---- Client dùng lại giữa các lần gửi
-// ----------------------------------------
 
 static esp_http_client_handle_t s_client = nullptr;
 static uint32_t s_sent_ok = 0;  // số lần gửi 2xx
@@ -114,7 +113,7 @@ esp_err_t push_ingest_init(void) {
         ESP_LOGW(TAG, "init: đã init rồi, bỏ qua");
         return ESP_OK;
     }
-    esp_http_client_config_t cfg = {
+    const esp_http_client_config_t cfg = {
             .url = PUSH_INGEST_URL,
             .method = HTTP_METHOD_POST,
             .timeout_ms = PUSH_INGEST_TIMEOUT_MS,
@@ -122,12 +121,12 @@ esp_err_t push_ingest_init(void) {
             .crt_bundle_attach = esp_crt_bundle_attach,
             .keep_alive_enable = true, // TCP keep-alive: phát hiện socket chết khi idle
     };
-    esp_http_client_handle_t c = esp_http_client_init(&cfg);
+    const esp_http_client_handle_t c = esp_http_client_init(&cfg);
     if (c == nullptr) {
         ESP_LOGE(TAG, "init: esp_http_client_init thất bại (URL sai hoặc hết RAM?)");
         return ESP_ERR_NO_MEM;
     }
-    esp_err_t err = esp_http_client_set_header(c, "Content-Type", PUSH_INGEST_CONTENT_TYPE);
+    const esp_err_t err = esp_http_client_set_header(c, "Content-Type", PUSH_INGEST_CONTENT_TYPE);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "init: set_header thất bại: %s", esp_err_to_name(err));
         esp_err_t ce = esp_http_client_cleanup(c);
@@ -159,7 +158,7 @@ void push_ingest_deinit(void) {
 // Đóng kết nối hiện tại (giữ client) để lần sau mở kết nối mới.
 static void drop_connection(const char* why) {
     ESP_LOGD(TAG, "đóng kết nối: %s", why);
-    esp_err_t err = esp_http_client_close(s_client);
+    const esp_err_t err = esp_http_client_close(s_client);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "esp_http_client_close: %s", esp_err_to_name(err));
     }
@@ -178,12 +177,12 @@ static void log_tls_error(void) {
 
 // Một lần request trên s_client. *status = 0 nếu không nhận được response.
 // Trên mọi nhánh lỗi, kết nối đã bị đóng (client vẫn giữ để dùng lại).
-static esp_err_t send_once(const char* body, size_t len, bool reused, int* status) {
+static esp_err_t send_once(const char* body, const size_t len, const bool reused, int* status) {
     *status = 0;
     const char* conn = reused ? "reused" : "new";
 
     // reused: chỉ gửi header trên socket cũ. new: DNS + TCP + TLS handshake.
-    esp_err_t ret = esp_http_client_open(s_client, (int) len);
+    const esp_err_t ret = esp_http_client_open(s_client, (int) len);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "open (conn=%s) thất bại: %s", conn, esp_err_to_name(ret));
         log_tls_error();
@@ -194,7 +193,7 @@ static esp_err_t send_once(const char* body, size_t len, bool reused, int* statu
     // write có thể ghi thiếu nên lặp tới khi đủ.
     size_t sent = 0;
     while (sent < len) {
-        int w = esp_http_client_write(s_client, body + sent, (int) (len - sent));
+        const int w = esp_http_client_write(s_client, body + sent, (int) (len - sent));
         if (w <= 0) {
             ESP_LOGE(TAG, "ghi body (conn=%s) thất bại sau %u/%u byte (ret=%d)", conn, (unsigned) sent, (unsigned) len,
                      w);
@@ -252,12 +251,12 @@ static esp_err_t send_once(const char* body, size_t len, bool reused, int* statu
         ESP_LOGD(TAG, "response (%u/%u byte):\n%s", (unsigned) kept, (unsigned) total, resp);
         return ESP_OK;
     }
-    ESP_LOGW(TAG, "server trả HTTP %d (conn=%s), response (%u/%u byte):\n%s", *status, conn, (unsigned) kept,
+    ESP_LOGW(TAG, "<<< HTTP %d (conn=%s), RESPONSE (%u/%u byte):\n%s", *status, conn, (unsigned) kept,
              (unsigned) total, resp);
     return ESP_ERR_INVALID_RESPONSE;
 }
 
-esp_err_t push_ingest_send(const char* body, size_t len, int* out_status) {
+esp_err_t push_ingest_send(const char* body, const size_t len, int* out_status) {
     int status = 0;
     if (out_status != nullptr) {
         *out_status = 0;
