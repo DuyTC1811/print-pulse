@@ -26,6 +26,7 @@ set(NET_SRCS
 idf_component_register(
         SRCS
         "main.c"
+        "efuse_guard.c"  # CẤM ghi eFuse: kiểm tra sdkconfig lúc build
         ${PULL_SRCS}
         ${PUSH_SRCS}
         ${NET_SRCS}

@@ -1,0 +1,31 @@
+# Lớp cấu hình cho bản build production (env esp32-s3-devkitc-1-prod).
+# Áp lên trên sdkconfig.esp32-s3-devkitc-1 (bản dev), chỉ ghi các điểm khác.
+#
+# Sửa file này xong: xoá sdkconfig.esp32-s3-devkitc-1-prod để build lại từ đầu
+# (ESP-IDF chỉ dùng defaults khi tạo mới sdkconfig).
+
+# ---- Log: tắt hoàn toàn -------------------------------------------------------
+# Mức tối đa = NONE: mọi ESP_LOGx bị loại khi biên dịch (cả chuỗi format) ->
+# nhỏ flash, không tốn thời gian CPU / stack để in log.
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+CONFIG_LOG_MAXIMUM_EQUALS_DEFAULT=y
+# Không cần đổi mức log lúc chạy: bỏ bảng cache tag (tiết kiệm RAM + flash).
+CONFIG_LOG_TAG_LEVEL_IMPL_NONE=y
+# CONFIG_LOG_DYNAMIC_LEVEL_CONTROL is not set
+
+# Bootloader cũng im lặng.
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
+# KHÔNG dùng CONFIG_BOOT_ROM_LOG_ALWAYS_OFF: nó GHI VĨNH VIỄN vào eFuse (không
+# đảo ngược được). Vài dòng log của ROM lúc khởi động không tốn RAM của app.
+CONFIG_BOOT_ROM_LOG_ALWAYS_ON=y
+
+# Bảng tên lỗi (esp_err_to_name) chỉ dùng để in log -> bỏ (~vài KB flash).
+# CONFIG_ESP_ERR_TO_NAME_LOOKUP is not set
+
+# ---- Assert: vẫn kiểm tra nhưng không lưu chuỗi file/dòng --------------------
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
+
+# Giữ nguyên console (UART/USB) vì chọn Wi-Fi qua serial dùng printf.
+
+# ---- CẤM ghi eFuse (xem src/efuse_guard.c) ------------------------------------
+CONFIG_EFUSE_VIRTUAL=y
