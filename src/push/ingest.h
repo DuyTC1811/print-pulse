@@ -66,8 +66,7 @@ _Static_assert(PUSH_INGEST_TIMEOUT_MS > 0, "PUSH_INGEST_TIMEOUT_MS phải > 0");
 _Static_assert(PUSH_INGEST_RESP_LOG_MAX >= 16 && PUSH_INGEST_RESP_LOG_MAX <= 1024,
                "PUSH_INGEST_RESP_LOG_MAX phải trong 16..1024 (nằm trên stack)");
 
-/* ---- Builder body text "key=value\n" --------------------------------------
- */
+/* ---- Builder body text "key=value\n" --------------------*/
 
 typedef struct {
     char* buf;     /* do người gọi cấp, luôn kết thúc NUL */
